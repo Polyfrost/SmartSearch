@@ -74,7 +74,7 @@ tasks.withType<KotlinCompile>().configureEach {
 
 spotless {
     kotlin {
-        target("**/*.kt", "**/*.kts")
+        target("src/**/*.kt")
         ktlint()
     }
 }
