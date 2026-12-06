@@ -1,3 +1,6 @@
+## Unreleased changes
+- Dropped support for Minecraft 1.21.4–1.21.10
+
 ## 1.2.2
 - Mod results now show first in search
 
