@@ -86,17 +86,7 @@ tasks.named<Detekt>("detekt") {
 }
 
 kotlin {
-    jvmToolchain(21)
-}
-
-// Allow us to run 26.2+
-configurations.runtimeClasspath {
-    attributes {
-        attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
-    }
-}
-configurations.testRuntimeClasspath {
-    exclude(group = "org.polyfrost.oneconfig", module = "26.3-fabric")
+    jvmToolchain(25)
 }
 
 tasks.test {
