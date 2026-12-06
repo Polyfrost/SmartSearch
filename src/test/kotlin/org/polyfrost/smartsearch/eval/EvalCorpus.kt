@@ -5,6 +5,7 @@ package org.polyfrost.smartsearch.eval
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.SearchInterop
 import org.polyfrost.oneconfig.api.ui.v1.search.SearchDocument
 import org.polyfrost.oneconfig.api.ui.v1.search.SearchMetadata
@@ -29,6 +30,8 @@ object EvalCorpus {
             .keys
     }
 
+    // SearchDocument and SearchMetadata have no public constructors to rebuild the exported corpus with
+    @OptIn(InternalOneConfigUiApi::class)
     private fun load(): List<SearchDocument> {
         val stream = EvalCorpus::class.java.getResourceAsStream(FIXTURE)
             ?: error("Missing evaluation fixture $FIXTURE")
@@ -44,6 +47,8 @@ object EvalCorpus {
         }
     }
 
+    // SearchDocument and SearchMetadata have no public constructors to rebuild the exported corpus with
+    @OptIn(InternalOneConfigUiApi::class)
     private fun JsonObject.toMetadata(): SearchMetadata = SearchInterop.metadata(
         title = string("title"),
         id = string("id"),

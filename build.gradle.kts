@@ -41,11 +41,12 @@ repositories {
     }
 }
 
+val oneConfigVersion = "1.11.0"
+
 dependencies {
     minecraft("com.mojang:minecraft:26.3")
     implementation("net.fabricmc:fabric-loader:0.19.3")
 
-    val oneConfigVersion = "1.5.0"
     runtimeOnly("org.polyfrost.oneconfig:26.3-fabric:$oneConfigVersion")
     for (module in listOf("config", "config-impl", "events", "ui")) {
         implementation("org.polyfrost.oneconfig:$module:$oneConfigVersion")
@@ -137,9 +138,10 @@ sourceSets.main {
 tasks.processResources {
     dependsOn(verifyEmbeddingModel)
 
-    inputs.property("version", project.version)
+    val properties = mapOf("version" to "${project.version}+fabric", "oneconfig_version" to oneConfigVersion)
+    inputs.properties(properties)
     filesMatching("fabric.mod.json") {
-        expand("version" to "${project.version}+fabric")
+        expand(properties)
     }
 }
 
