@@ -6,7 +6,7 @@
   "environment": "client",
   "depends": {
     "java": ">=21",
-    "oneconfigv1": ">=1.5.0"
+    "oneconfigv1": ">=${oneconfig_version}"
   },
   "authors": [
     "Polyfrost",
