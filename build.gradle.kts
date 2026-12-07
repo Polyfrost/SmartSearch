@@ -45,7 +45,7 @@ val oneConfigVersion = "1.11.0"
 
 dependencies {
     minecraft("com.mojang:minecraft:26.3")
-    implementation("net.fabricmc:fabric-loader:0.19.3")
+    implementation("net.fabricmc:fabric-loader:0.19.5")
 
     runtimeOnly("org.polyfrost.oneconfig:26.3-fabric:$oneConfigVersion")
     for (module in listOf("config", "config-impl", "events", "ui")) {
