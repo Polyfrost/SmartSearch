@@ -41,7 +41,7 @@ repositories {
     }
 }
 
-val oneConfigVersion = "1.11.1"
+val oneConfigVersion = "1.11.2"
 
 dependencies {
     minecraft("com.mojang:minecraft:26.3")
