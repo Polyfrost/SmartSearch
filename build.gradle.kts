@@ -220,7 +220,7 @@ publishMods {
         from(modrinthOptions)
         file = tasks.jar.flatMap { it.archiveFile }
         modLoaders.add("fabric")
-        minecraftVersions.addAll("1.21.1", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4-rc-2")
+        minecraftVersions.addAll("1.21.1", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4")
     }
 
     modrinth("modrinthOrnithe") {
