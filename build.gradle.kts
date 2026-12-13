@@ -47,10 +47,7 @@ dependencies {
     minecraft("com.mojang:minecraft:26.3")
     implementation("net.fabricmc:fabric-loader:0.19.5")
 
-    runtimeOnly("org.polyfrost.oneconfig:26.3-fabric:$oneConfigVersion")
-    for (module in listOf("config", "config-impl", "events", "ui")) {
-        implementation("org.polyfrost.oneconfig:$module:$oneConfigVersion")
-    }
+    implementation("org.polyfrost.oneconfig:26.3-fabric:$oneConfigVersion")
 
     // Include langchain4j BOM
     implementation(platform(libs.langchain4j.bom))
