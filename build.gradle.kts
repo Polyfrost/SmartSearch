@@ -44,10 +44,10 @@ repositories {
 val oneConfigVersion = "1.11.2"
 
 dependencies {
-    minecraft("com.mojang:minecraft:26.3")
+    minecraft("com.mojang:minecraft:26.4")
     implementation("net.fabricmc:fabric-loader:0.19.5")
 
-    implementation("org.polyfrost.oneconfig:26.3-fabric:$oneConfigVersion")
+    implementation("org.polyfrost.oneconfig:26.4-fabric:$oneConfigVersion")
 
     // Include langchain4j BOM
     implementation(platform(libs.langchain4j.bom))
