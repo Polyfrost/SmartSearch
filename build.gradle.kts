@@ -91,6 +91,7 @@ tasks.test {
     useJUnitPlatform()
     // Forward -Deval.* to the test JVM so the search evaluation sweep can be switched on from the command line.
     systemProperties(providers.systemPropertiesPrefixedBy("eval.").get())
+    systemProperty("DJL_CACHE_DIR", layout.buildDirectory.dir("djl").get().asFile.absolutePath)
     testLogging {
         showStandardStreams = true
     }

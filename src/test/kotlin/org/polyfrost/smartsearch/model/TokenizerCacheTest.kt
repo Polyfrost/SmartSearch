@@ -9,6 +9,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.writeBytes
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -45,6 +46,26 @@ class TokenizerCacheTest {
             }
         } finally {
             if (previous == null) System.clearProperty("ENGINE_CACHE_DIR") else System.setProperty("ENGINE_CACHE_DIR", previous)
+        }
+    }
+
+    @Test
+    fun djlCacheFollowsGameDirUnlessSet() {
+        val keys = listOf("DJL_CACHE_DIR", "ENGINE_CACHE_DIR")
+        if (keys.any { !System.getenv(it).isNullOrEmpty() }) return
+        val previous = keys.associateWith { System.getProperty(it) }
+        try {
+            keys.forEach { System.clearProperty(it) }
+            val gameDir = createTempDirectory("game").resolve("djl")
+            useGameDirDjlCache(gameDir)
+            assertEquals(gameDir.toAbsolutePath().resolve("tokenizers"), Utils.getEngineCacheDir("tokenizers"))
+
+            val custom = createTempDirectory("custom").toString()
+            System.setProperty("DJL_CACHE_DIR", custom)
+            useGameDirDjlCache(gameDir)
+            assertEquals(custom, System.getProperty("DJL_CACHE_DIR"))
+        } finally {
+            previous.forEach { (key, value) -> if (value == null) System.clearProperty(key) else System.setProperty(key, value) }
         }
     }
 }

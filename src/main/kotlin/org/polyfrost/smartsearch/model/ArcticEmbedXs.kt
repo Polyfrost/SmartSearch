@@ -14,6 +14,7 @@ import org.polyfrost.smartsearch.SmartSearchClient
 import java.io.OutputStream
 import java.nio.file.Path
 import java.util.concurrent.Executor
+import kotlin.io.path.Path
 import kotlin.io.path.fileSize
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
@@ -21,6 +22,12 @@ import kotlin.io.path.name
 
 // Runs submitted tasks on the calling thread, so embedAll() never fans out.
 private val SAME_THREAD_EXECUTOR = Executor { it.run() }
+
+internal fun useGameDirDjlCache(dir: Path = Path("smartsearch-db", "djl")) {
+    if (Utils.getEnvOrSystemProperty("DJL_CACHE_DIR").isNullOrEmpty()) {
+        System.setProperty("DJL_CACHE_DIR", dir.toAbsolutePath().toString())
+    }
+}
 
 internal fun dropTruncatedTokenizerCache(cacheDir: Path = Utils.getEngineCacheDir("tokenizers")) {
     runCatching {
@@ -67,6 +74,7 @@ class ArcticEmbedXs : AbstractInProcessEmbeddingModel(SAME_THREAD_EXECUTOR) {
         }
         val session = environment.createSession(modelBytes, options)
 
+        useGameDirDjlCache()
         dropTruncatedTokenizerCache()
         return tokenizer.use { OnnxBertBiEncoder(environment, session, it, PoolingMode.CLS) }
     }
