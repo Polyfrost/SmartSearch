@@ -52,17 +52,19 @@ class TokenizerCacheTest {
     @Test
     fun djlCacheFollowsGameDirUnlessSet() {
         val keys = listOf("DJL_CACHE_DIR", "ENGINE_CACHE_DIR")
-        if (keys.any { !System.getenv(it).isNullOrEmpty() }) return
+        if (keys.any { System.getenv(it) != null }) return
         val previous = keys.associateWith { System.getProperty(it) }
         try {
             keys.forEach { System.clearProperty(it) }
             val gameDir = createTempDirectory("game").resolve("djl")
-            useGameDirDjlCache(gameDir)
-            assertEquals(gameDir.toAbsolutePath().resolve("tokenizers"), Utils.getEngineCacheDir("tokenizers"))
+            withGameDirDjlCache(gameDir) {
+                assertEquals(gameDir.toAbsolutePath().resolve("tokenizers"), Utils.getEngineCacheDir("tokenizers"))
+            }
+            assertEquals(null, System.getProperty("DJL_CACHE_DIR"), "the game dir should not leak to other DJL users")
 
             val custom = createTempDirectory("custom").toString()
             System.setProperty("DJL_CACHE_DIR", custom)
-            useGameDirDjlCache(gameDir)
+            withGameDirDjlCache(gameDir) { assertEquals(custom, System.getProperty("DJL_CACHE_DIR")) }
             assertEquals(custom, System.getProperty("DJL_CACHE_DIR"))
         } finally {
             previous.forEach { (key, value) -> if (value == null) System.clearProperty(key) else System.setProperty(key, value) }

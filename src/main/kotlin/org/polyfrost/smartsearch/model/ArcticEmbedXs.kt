@@ -23,9 +23,14 @@ import kotlin.io.path.name
 // Runs submitted tasks on the calling thread, so embedAll() never fans out.
 private val SAME_THREAD_EXECUTOR = Executor { it.run() }
 
-internal fun useGameDirDjlCache(dir: Path = Path("smartsearch-db", "djl")) {
-    if (Utils.getEnvOrSystemProperty("DJL_CACHE_DIR").isNullOrEmpty()) {
-        System.setProperty("DJL_CACHE_DIR", dir.toAbsolutePath().toString())
+internal fun <T> withGameDirDjlCache(dir: Path = Path("smartsearch-db", "djl"), block: () -> T): T {
+    if (!Utils.getEnvOrSystemProperty("DJL_CACHE_DIR").isNullOrEmpty()) return block()
+    val previous = System.getProperty("DJL_CACHE_DIR")
+    System.setProperty("DJL_CACHE_DIR", dir.toAbsolutePath().toString())
+    try {
+        return block()
+    } finally {
+        if (previous == null) System.clearProperty("DJL_CACHE_DIR") else System.setProperty("DJL_CACHE_DIR", previous)
     }
 }
 
@@ -74,9 +79,10 @@ class ArcticEmbedXs : AbstractInProcessEmbeddingModel(SAME_THREAD_EXECUTOR) {
         }
         val session = environment.createSession(modelBytes, options)
 
-        useGameDirDjlCache()
-        dropTruncatedTokenizerCache()
-        return tokenizer.use { OnnxBertBiEncoder(environment, session, it, PoolingMode.CLS) }
+        return withGameDirDjlCache {
+            dropTruncatedTokenizerCache()
+            tokenizer.use { OnnxBertBiEncoder(environment, session, it, PoolingMode.CLS) }
+        }
     }
 }
 
