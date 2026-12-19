@@ -11,6 +11,7 @@ import org.apache.lucene.index.IndexWriter
 import org.apache.lucene.index.IndexWriterConfig
 import org.apache.lucene.store.FSDirectory
 import org.apache.lucene.store.IOContext
+import java.io.UncheckedIOException
 import java.nio.file.NoSuchFileException
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.exists
@@ -123,7 +124,7 @@ class SearchIndexRecoveryTest {
         val index = SearchIndex(createTempDirectory("smartsearch-db"))
         var calls = 0
         val result = index.search { reader, _, _ ->
-            if (calls++ == 0) throw RuntimeException(CorruptIndexException("damaged", "test"))
+            if (calls++ == 0) throw UncheckedIOException(CorruptIndexException("damaged", "test"))
             reader.numDocs()
         }
         assertEquals(0, result, "damage wrapped in another exception should still rebuild")

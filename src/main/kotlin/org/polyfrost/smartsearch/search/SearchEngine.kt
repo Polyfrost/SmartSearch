@@ -6,7 +6,18 @@ import org.apache.lucene.analysis.Analyzer
 import org.apache.lucene.analysis.tokenattributes.CharTermAttribute
 import org.apache.lucene.analysis.tokenattributes.OffsetAttribute
 import org.apache.lucene.index.Term
-import org.apache.lucene.search.*
+import org.apache.lucene.search.BooleanClause
+import org.apache.lucene.search.BooleanQuery
+import org.apache.lucene.search.BoostQuery
+import org.apache.lucene.search.DisjunctionMaxQuery
+import org.apache.lucene.search.FuzzyQuery
+import org.apache.lucene.search.KnnFloatVectorQuery
+import org.apache.lucene.search.MultiTermQuery
+import org.apache.lucene.search.PhraseQuery
+import org.apache.lucene.search.PrefixQuery
+import org.apache.lucene.search.Query
+import org.apache.lucene.search.ScoreDoc
+import org.apache.lucene.search.TermQuery
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.search.SearchScope
 import org.polyfrost.smartsearch.index.JOINS_SUFFIX
@@ -126,7 +137,7 @@ object SearchEngine {
     private fun semanticWeight(query: String, params: SearchParams): Double {
         val words = query.trim().split(WORD_TERMINATOR).size
         val ramp = ((words - params.knnWeightScalingStartWords).toDouble()
-                / (params.maxKnnWeightWords - params.knnWeightScalingStartWords).coerceAtLeast(1))
+            / (params.maxKnnWeightWords - params.knnWeightScalingStartWords).coerceAtLeast(1))
             .coerceIn(0.0, 1.0)
         return params.minKnnWeight + ramp * (params.maxKnnWeight - params.minKnnWeight)
     }

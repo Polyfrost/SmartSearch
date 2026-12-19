@@ -39,9 +39,7 @@ object ModelController {
     }
 
     fun getModel(): EmbeddingModel {
-        if (stateRef.get() != State.LOADED || !::model.isInitialized) {
-            throw IllegalStateException("Tried to access embedding model before it was loaded")
-        }
+        check(stateRef.get() == State.LOADED && ::model.isInitialized) { "Tried to access embedding model before it was loaded" }
         return model
     }
 

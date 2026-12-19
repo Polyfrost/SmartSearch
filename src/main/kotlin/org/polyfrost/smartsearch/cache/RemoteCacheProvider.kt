@@ -1,6 +1,7 @@
 package org.polyfrost.smartsearch.cache
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
@@ -22,7 +23,12 @@ import java.security.MessageDigest
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.GZIPInputStream
-import kotlin.io.path.*
+import kotlin.io.path.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteIfExists
+import kotlin.io.path.exists
+import kotlin.io.path.inputStream
+import kotlin.io.path.outputStream
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaDuration
@@ -65,9 +71,9 @@ object RemoteCacheProvider {
         return EmbeddingCache.read(CACHE_FILE.toFile())
     }
 
-    private suspend fun runSync() {
+    private suspend fun runSync(io: CoroutineDispatcher = Dispatchers.IO) {
         val remoteHash = try {
-            runInterruptible(Dispatchers.IO) { fetchChecksum() }
+            runInterruptible(io) { fetchChecksum() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -75,13 +81,13 @@ object RemoteCacheProvider {
             null
         } ?: return
 
-        if (remoteHash == runInterruptible(Dispatchers.IO) { localHash() }) {
+        if (remoteHash == runInterruptible(io) { localHash() }) {
             SmartSearchClient.LOGGER.info("Embedding cache is up to date")
             return
         }
 
         try {
-            runInterruptible(Dispatchers.IO) { download(remoteHash) }
+            runInterruptible(io) { download(remoteHash) }
         } catch (e: TimeoutCancellationException) {
             SmartSearchClient.LOGGER.error("Timed out downloading embedding cache", e)
             return
@@ -91,7 +97,7 @@ object RemoteCacheProvider {
             SmartSearchClient.LOGGER.error("Failed to download embedding cache", e)
             return
         } finally {
-            runCatching { PARTIAL_FILE.deleteIfExists() }
+            val _ = runCatching { PARTIAL_FILE.deleteIfExists() }
         }
 
         CacheStore.invalidate()
