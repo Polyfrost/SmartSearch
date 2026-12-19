@@ -24,14 +24,14 @@ object SmartSearchConfig : Config(
     @Switch(
         title = "Enabled",
         description = "Whether you want to enable SmartSearch. " +
-                "If this is disabled you will use the default OneConfig search."
+            "If this is disabled you will use the default OneConfig search."
     )
     var enabled: Boolean = true
 
     @Switch(
         title = "Enable Semantic Search",
         description = "Whether you want to enable semantic search, " +
-                "this activates an ML embedding model to help with searches."
+            "this activates an ML embedding model to help with searches."
     )
     var enableSemantic: Boolean = true
 
@@ -176,8 +176,8 @@ object SmartSearchConfig : Config(
     @Number(
         title = "Lexical Field Agreement",
         description = "How much a word matching in several fields at once counts for. At 0 a word is scored against " +
-                "whichever field suits it best, so matching in the title, the mod name and the category is worth " +
-                "no more than matching in the title alone.",
+            "whichever field suits it best, so matching in the title, the mod name and the category is worth " +
+            "no more than matching in the title alone.",
         category = "Advanced",
         subcategory = "Lexical",
         min = 0f,
@@ -198,7 +198,7 @@ object SmartSearchConfig : Config(
     @Number(
         title = "Lexical Exact Match Boost",
         description = "Boost in lexical search if there is an exact match. Below 1 because the fuzzy and prefix " +
-                "matches already score the exact word too, so it would otherwise be counted several times over.",
+            "matches already score the exact word too, so it would otherwise be counted several times over.",
         category = "Advanced",
         subcategory = "Lexical",
         min = 0f,
@@ -209,7 +209,7 @@ object SmartSearchConfig : Config(
     @Number(
         title = "Lexical Phrase Boost",
         description = "Boost in lexical search when the searched words appear together, in order, rather than " +
-                "scattered across the option",
+            "scattered across the option",
         category = "Advanced",
         subcategory = "Lexical",
         min = 0f,
@@ -230,7 +230,7 @@ object SmartSearchConfig : Config(
     @Number(
         title = "Minimum Length for Fuzzy Search",
         description = "Minimum length of the search query before fuzzy search is used, " +
-                "shorter queries will surface a lot of junk with fuzzy search.",
+            "shorter queries will surface a lot of junk with fuzzy search.",
         category = "Advanced",
         subcategory = "Lexical",
         min = 1f,
@@ -301,7 +301,7 @@ object SmartSearchConfig : Config(
     @Number(
         title = "Words for maximum semantic weight",
         description = "The weight of the semantic search depends on the length of the search query, " +
-                "this option decides the amount of words before the maximum weight is reached.",
+            "this option decides the amount of words before the maximum weight is reached.",
         category = "Advanced",
         subcategory = "Semantic",
         min = 1f,
@@ -335,16 +335,15 @@ object SmartSearchConfig : Config(
         val reordered = Tree(collected.id, collected.title, collected.description, null)
 
         // Add status visualizer
-        reordered.put(
-            Properties.dummy(
-                "indexerStatus",
-                "Search index",
-                "The state of the embedding model and the search index."
-            ).apply {
-                addMetadata("visualizer", IndexerStatusVisualizer)
-                addMetadata("category", "General")
-                addMetadata("subcategory", "General")
-            })
+        reordered.put(Properties.dummy(
+            "indexerStatus",
+            "Search index",
+            "The state of the embedding model and the search index."
+        ).apply {
+            addMetadata("visualizer", IndexerStatusVisualizer)
+            addMetadata("category", "General")
+            addMetadata("subcategory", "General")
+        })
         collected.map.values.forEach(reordered::put)
         collected.metadata?.let { reordered.addMetadata(HashMap(it)) }
 

@@ -137,7 +137,7 @@ object SearchEngine {
     private fun semanticWeight(query: String, params: SearchParams): Double {
         val words = query.trim().split(WORD_TERMINATOR).size
         val ramp = ((words - params.knnWeightScalingStartWords).toDouble()
-                / (params.maxKnnWeightWords - params.knnWeightScalingStartWords).coerceAtLeast(1))
+            / (params.maxKnnWeightWords - params.knnWeightScalingStartWords).coerceAtLeast(1))
             .coerceIn(0.0, 1.0)
         return params.minKnnWeight + ramp * (params.maxKnnWeight - params.minKnnWeight)
     }

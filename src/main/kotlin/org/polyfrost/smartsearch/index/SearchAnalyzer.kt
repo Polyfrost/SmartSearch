@@ -18,10 +18,10 @@ import org.apache.lucene.analysis.tokenattributes.PositionLengthAttribute
  * Splits a joined name (like OverflowParticles) into split, searchable words
  */
 private const val DELIMITER_FLAGS = WordDelimiterGraphFilter.GENERATE_WORD_PARTS or
-        WordDelimiterGraphFilter.GENERATE_NUMBER_PARTS or
-        WordDelimiterGraphFilter.SPLIT_ON_CASE_CHANGE or
-        WordDelimiterGraphFilter.SPLIT_ON_NUMERICS or
-        WordDelimiterGraphFilter.PRESERVE_ORIGINAL
+    WordDelimiterGraphFilter.GENERATE_NUMBER_PARTS or
+    WordDelimiterGraphFilter.SPLIT_ON_CASE_CHANGE or
+    WordDelimiterGraphFilter.SPLIT_ON_NUMERICS or
+    WordDelimiterGraphFilter.PRESERVE_ORIGINAL
 
 /**
  * Fields ending in this hold the joined parts of split names, see [PartJoinFilter].
