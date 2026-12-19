@@ -30,6 +30,8 @@ object SmartSearchClient {
     /**
      * Scope for all background work touching [DataStore]. Canceled on shutdown.
      */
+    // a singleton object has no constructor to inject the dispatcher through
+    @Suppress("InjectDispatcher")
     internal val scope = CoroutineScope(Dispatchers.Default + job)
 
     internal fun init() {

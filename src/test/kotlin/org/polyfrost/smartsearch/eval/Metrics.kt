@@ -1,5 +1,6 @@
 package org.polyfrost.smartsearch.eval
 
+import java.util.Locale
 import kotlin.math.ln
 import kotlin.math.min
 
@@ -20,7 +21,7 @@ data class Scores(
     val medianLatencyMs: Long,
 ) {
     fun format(label: String): String = "%-14s n=%-5d P@1=%.3f  H@3=%.3f  H@5=%.3f  MRR=%.3f  nDCG@10=%.3f  recall=%.3f  empty=%.3f  %dms"
-        .format(label, queries, hitAt1, hitAt3, hitAt5, mrr, ndcgAt10, recall, empty, medianLatencyMs)
+        .format(Locale.ROOT, label, queries, hitAt1, hitAt3, hitAt5, mrr, ndcgAt10, recall, empty, medianLatencyMs)
 }
 
 data class QueryResult(

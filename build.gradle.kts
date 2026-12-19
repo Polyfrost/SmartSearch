@@ -1,55 +1,29 @@
 import de.undercouch.gradle.tasks.download.Download
 import de.undercouch.gradle.tasks.download.Verify
-import dev.detekt.gradle.Detekt
 import net.fabricmc.loom.build.nesting.NestableJarGenerationTask
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 plugins {
-    kotlin("jvm") version "2.4.20"
-    kotlin("plugin.compose") version "2.4.20"
-    id("net.fabricmc.fabric-loom")
+    id("org.polyfrost.mod")
+    kotlin("jvm")
+    kotlin("plugin.compose")
     id("de.undercouch.download") version "5.7.0"
-    id("me.modmuss50.mod-publish-plugin") version "2.2.0"
-    id("dev.detekt") version "2.0.0-alpha.6"
-    id("com.diffplug.spotless") version "8.11.0"
 }
 
-group = "org.polyfrost"
-version = "1.2.2"
-
-repositories {
-    mavenCentral()
-    mavenLocal()
-    google()
-    maven("https://redirector.kotlinlang.org/maven/compose-dev")
-    maven("https://repo.polyfrost.org/releases")
-    maven("https://repo.polyfrost.org/snapshots")
-    maven("https://central.sonatype.com/repository/maven-snapshots") {
-        content { includeGroup("net.kyori") }
-    }
-    maven("https://maven.terraformersmc.com/releases/") {
-        content { includeGroup("com.terraformersmc") }
-    }
-    maven("https://repo.hypixel.net/repository/Hypixel/") {
-        content { includeGroup("net.hypixel") }
-    }
-    maven("https://api.modrinth.com/maven") {
-        content { includeGroup("maven.modrinth") }
+polyfrost {
+    oneconfig()
+    fabricApi = false
+    // the Fabric jar runs on every Fabric version, so its name shouldn't carry the one it was built against
+    jarVersion = "{version}+{loaderId}"
+    publishing {
+        displayName = "{version}"
+        versionNumber = "v{version}"
     }
 }
-
-val oneConfigVersion = "1.12.1"
 
 dependencies {
-    minecraft("com.mojang:minecraft:26.4.1")
-    implementation("net.fabricmc:fabric-loader:0.19.5")
-
-    implementation("org.polyfrost.oneconfig:26.4-fabric:$oneConfigVersion")
-
-    // Include langchain4j BOM
     implementation(platform(libs.langchain4j.bom))
     include(platform(libs.langchain4j.bom))
     implementation(libs.bundles.embedding) {
@@ -57,7 +31,6 @@ dependencies {
     }
     include(libs.bundles.embedding)
 
-    // Include lucene
     implementation(libs.bundles.database) {
         isTransitive = false
     }
@@ -66,30 +39,14 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
-tasks.withType<KotlinCompile>().configureEach {
-    finalizedBy("spotlessKotlinCheck")
-}
-
-spotless {
-    kotlin {
-        target("src/**/*.kt")
-        ktlint()
-    }
-}
-
-// the enabled Detekt rules need type resolution, which only the per-compilation tasks have
-tasks.named<Detekt>("detekt") {
-    enabled = false
-    dependsOn(tasks.withType<Detekt>().matching { it.name != "detekt" && !it.name.endsWith("SourceSet") })
-}
-
-kotlin {
-    jvmToolchain(25)
+// shortcut: the plugin's fabric-loader-junit runs every test in Knot, which loads kotlin-test's JUnit 5 asserter from the
+// wrong class loader, so kotlin.test falls back to its default asserter instead; drop this once plain tests run outside Knot
+configurations.testRuntimeClasspath {
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-test-junit5")
 }
 
 tasks.test {
-    useJUnitPlatform()
-    // Forward -Deval.* to the test JVM so the search evaluation sweep can be switched on from the command line.
+    // forward -Deval.* to the test JVM so the search evaluation sweep can be switched on from the command line
     systemProperties(providers.systemPropertiesPrefixedBy("eval.").get())
     testLogging {
         showStandardStreams = true
@@ -102,8 +59,7 @@ val embeddingModelFiles = mapOf(
 )
 val embeddingModelDir = layout.buildDirectory.dir("downloaded-models/models/arctic-embed-xs")
 
-val downloadEmbeddingModel by tasks.registering(Download::class) {
-    // Download the model used
+val downloadEmbeddingModel = tasks.register<Download>("downloadEmbeddingModel") {
     src(embeddingModelFiles.keys.map { "https://huggingface.co/Snowflake/snowflake-arctic-embed-xs/resolve/main/$it" })
     dest(embeddingModelDir)
     overwrite(false)
@@ -111,8 +67,7 @@ val downloadEmbeddingModel by tasks.registering(Download::class) {
     tempAndMove(true)
 }
 
-// Verify the hashes of the downloaded model
-val verifyEmbeddingModel by tasks.registering {
+val verifyEmbeddingModel = tasks.register("verifyEmbeddingModel") {
     dependsOn(downloadEmbeddingModel)
 }
 for ((path, sha256) in embeddingModelFiles) {
@@ -123,38 +78,30 @@ for ((path, sha256) in embeddingModelFiles) {
         algorithm("SHA-256")
         checksum(sha256)
     }
-    verifyEmbeddingModel { dependsOn(verifyTask) }
+    verifyEmbeddingModel.configure { dependsOn(verifyTask) }
 }
 
 sourceSets.main {
     resources {
-        srcDir(layout.buildDirectory.dir("downloaded-models"))
+        srcDir(files(layout.buildDirectory.dir("downloaded-models")).builtBy(verifyEmbeddingModel))
     }
 }
 
-tasks.processResources {
-    dependsOn(verifyEmbeddingModel)
-
-    val properties = mapOf("version" to "${project.version}+fabric", "oneconfig_version" to oneConfigVersion)
-    inputs.properties(properties)
-    filesMatching("fabric.mod.json") {
-        expand(properties)
-    }
+tasks.named<Jar>("sourcesJar") {
+    exclude("models/**")
 }
 
-// Strip out Linux ARM natives, almost no consumer PCs run Linux on ARM right now
-// these are mostly for servers, and stripping them out saves us like 10MB
-val excludedEntries = listOf(
-    "ai/onnxruntime/native/linux-aarch64/",
-    "native/lib/linux-aarch64/cpu", // tokenizer lib
-    // Exclude debug symbols, IDK why they are included
-    "ai/onnxruntime/native/osx-aarch64/libonnxruntime.dylib.dSYM",
-    "ai/onnxruntime/native/osx-aarch64/libonnxruntime4j_jni.dylib.dSYM",
-)
-tasks.named("processIncludeJars") {
+tasks.named<NestableJarGenerationTask>("processIncludeJars") {
+    // almost no consumer PCs run Linux on ARM, and the macOS debug symbols are useless to players; dropping both saves about 10 MB
+    val excludedEntries = listOf(
+        "ai/onnxruntime/native/linux-aarch64/",
+        "native/lib/linux-aarch64/cpu", // tokenizer lib
+        "ai/onnxruntime/native/osx-aarch64/libonnxruntime.dylib.dSYM",
+        "ai/onnxruntime/native/osx-aarch64/libonnxruntime4j_jni.dylib.dSYM",
+    )
+    val outputDir = outputDirectory
     doLast {
-        val outputDir = (this as NestableJarGenerationTask).outputDirectory.get().asFile
-        outputDir.walkTopDown().filter { it.isFile && it.extension == "jar" }.forEach { jar ->
+        outputDir.get().asFile.walkTopDown().filter { it.isFile && it.extension == "jar" }.forEach { jar ->
             val stripped = File(jar.parentFile, "${jar.name}.stripped")
             var removed = false
             ZipFile(jar).use { zip ->
@@ -177,57 +124,7 @@ tasks.named("processIncludeJars") {
         }
     }
 }
+
 loom {
     uncompressNestedJars = true
-}
-
-val modrinthToken = listOf("oneconfig.publish.modrinth.token", "publish.modrinth.token", "modrinth.token")
-    .firstNotNullOfOrNull { findProperty(it) }?.toString()?.takeIf { it.isNotBlank() }
-
-// Modrinth requires distinct hashes per upload, so the Ornithe jar only differs in its version metadata
-val ornitheJar by tasks.registering(Zip::class) {
-    val jar = tasks.jar.flatMap { it.archiveFile }
-    from(jar.map { zipTree(it) })
-    filesMatching("fabric.mod.json") {
-        filter { it.replace("${project.version}+fabric", "${project.version}+ornithe") }
-    }
-    destinationDirectory = tasks.jar.flatMap { it.destinationDirectory }
-    archiveBaseName = tasks.jar.flatMap { it.archiveBaseName }
-    archiveVersion = tasks.jar.flatMap { it.archiveVersion }
-    archiveClassifier = "ornithe"
-    archiveExtension = "jar"
-}
-tasks.assemble { dependsOn(ornitheJar) }
-
-publishMods {
-    displayName = project.version.toString()
-    version = "v${project.version}"
-    changelog = rootProject.file("CHANGELOG.md").takeIf { it.exists() }?.readText() ?: "No changelog provided."
-    type = STABLE
-
-    dryRun = modrinthToken == null
-
-    val modrinthOptions = modrinthOptions {
-        projectId = "N5EQhK31"
-        accessToken = modrinthToken.orEmpty()
-        requires("oneconfig")
-    }
-
-    modrinth("modrinthFabric") {
-        from(modrinthOptions)
-        file = tasks.jar.flatMap { it.archiveFile }
-        modLoaders.add("fabric")
-        minecraftVersions.addAll("1.21.1", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1")
-    }
-
-    modrinth("modrinthOrnithe") {
-        from(modrinthOptions)
-        file = ornitheJar.flatMap { it.archiveFile }
-        modLoaders.add("ornithe")
-        minecraftVersions.add("1.8.9")
-    }
-}
-
-tasks.register("publishModrinth") {
-    dependsOn("publishModrinthFabric", "publishModrinthOrnithe")
 }
