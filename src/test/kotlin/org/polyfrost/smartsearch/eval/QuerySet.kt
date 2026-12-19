@@ -50,7 +50,7 @@ object QuerySet {
     private val unambiguousOptions: List<SearchDocument> by lazy {
         EvalCorpus.documents.filter { doc ->
             SearchScope.OPTIONS in doc.scopes &&
-                    doc.metadata.title?.lowercase()?.let { it !in EvalCorpus.ambiguousTitles } == true
+                doc.metadata.title?.lowercase()?.let { it !in EvalCorpus.ambiguousTitles } == true
         }
     }
 
@@ -121,9 +121,9 @@ object QuerySet {
         val usable = unambiguousOptions.filter { doc ->
             val description = doc.metadata.description ?: return@filter false
             !description.startsWith("Internal ID:") &&
-                    description.length in 20..160 &&
-                    !description.contains('\n') &&
-                    !description.contains(doc.metadata.title!!, ignoreCase = true)
+                description.length in 20..160 &&
+                !description.contains('\n') &&
+                !description.contains(doc.metadata.title!!, ignoreCase = true)
         }
         return sample(usable, "description").mapNotNull { doc ->
             val words = doc.metadata.description!!.split(" ").filter { it.isNotBlank() }
