@@ -49,6 +49,8 @@ tasks.test {
     // forward -Deval.* to the test JVM so the search evaluation sweep can be switched on from the command line
     systemProperties(providers.systemPropertiesPrefixedBy("eval.").get())
     systemProperty("DJL_CACHE_DIR", layout.buildDirectory.dir("djl").get().asFile.absolutePath)
+    // DJL phones home from EC2 runners, which also loads its engine registry and breaks under the Knot test class loader
+    systemProperty("OPT_OUT_TRACKING", "true")
     testLogging {
         showStandardStreams = true
     }
