@@ -36,17 +36,16 @@ object SmartSearchClient {
         SmartSearchConfig.preload()
         RemoteCacheProvider.register()
         SearchProviders.register(SmartSearchProvider)
-        if (SmartSearchConfig.enableSemantic) {
-            startModel()
-        }
+        RemoteCacheProvider.sync()
         EventManager.register(ShutdownEvent::class.java) { _ ->
             shutdown()
         }
         DataStore.removeTrackedStaleEntries()
     }
 
+    /** Loads the model in the background if it isn't loaded yet, then embeds everything that is queued */
     internal fun startModel() {
-        RemoteCacheProvider.sync()
+        if (ModelController.state != ModelController.State.NOT_LOADED) return
         scope.launch {
             ModelController.init(ArcticEmbedXsFactory)
             Embedder.startEmbeddings()

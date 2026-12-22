@@ -2,12 +2,14 @@
 
 package org.polyfrost.smartsearch.index
 
+import dev.langchain4j.data.embedding.Embedding
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.search.SearchDocument
 import org.polyfrost.smartsearch.SmartSearchClient
 import org.polyfrost.smartsearch.cache.CacheStore
+import org.polyfrost.smartsearch.cache.RemoteCacheProvider
 import org.polyfrost.smartsearch.config.SmartSearchConfig
 import org.polyfrost.smartsearch.model.ModelController
 import java.util.concurrent.atomic.AtomicBoolean
@@ -29,15 +31,28 @@ object Embedder {
     private val isRunning = AtomicBoolean(false)
 
     fun queueEmbedding(toEmbed: List<SearchDocument>) {
+        val cached = mutableMapOf<SearchDocument, Embedding>()
         synchronized(queueLock) {
             for (doc in toEmbed) {
                 if (SKIPPED_IDS.any { doc.id.startsWith(it) }) continue
 
                 // Skip if embedding would have the same result
                 if (inFlight[doc.id] == doc.hash()) continue
+                if (embeddingText(doc).isBlank()) {
+                    this.toEmbed.remove(doc.id)
+                    continue
+                }
+                // The cache may have been updated after the caller looked this up
+                val embedding = CacheStore.get(doc.hash())
+                if (embedding != null) {
+                    this.toEmbed.remove(doc.id)
+                    cached[doc] = embedding
+                    continue
+                }
                 this.toEmbed[doc.id] = doc
             }
         }
+        addCached(cached)
         startEmbeddings()
     }
 
@@ -62,6 +77,11 @@ object Embedder {
             cached
         }
 
+        addCached(cached)
+    }
+
+    private fun addCached(cached: Map<SearchDocument, Embedding>) {
+        if (cached.isEmpty()) return
         DataStore.addEmbeddings(cached)
         DataStore.flush()
     }
@@ -77,11 +97,15 @@ object Embedder {
     }
 
     fun startEmbeddings() {
-        if (pending == 0 || !ModelController.isReady() || !SmartSearchConfig.enableSemantic
-            || !SmartSearchClient.scope.isActive || isRunning.getAndSet(true)
-        ) {
+        if (!SmartSearchConfig.enableSemantic || !SmartSearchClient.scope.isActive) return
+        // Has to be read before pending, a sync that ends in between can empty the queue
+        val synced = RemoteCacheProvider.synced
+        if (pending == 0) return
+        if (!ModelController.isReady()) {
+            if (synced) SmartSearchClient.startModel()
             return
         }
+        if (isRunning.getAndSet(true)) return
         SmartSearchClient.LOGGER.info("Starting embedding of $pending documents...")
         val start = System.currentTimeMillis()
 
@@ -92,11 +116,7 @@ object Embedder {
                 while (isActive) {
                     val batch = takeBatch()
                     if (batch.isEmpty()) break
-                    val embedded = batch.mapNotNull {
-                        val str = embeddingText(it)
-                        if (str.isBlank()) return@mapNotNull null
-                        it to model.embed(str).content()
-                    }.toMap()
+                    val embedded = batch.associateWith { model.embed(embeddingText(it)).content() }
                     // Filter out re-queued (updated) documents
                     DataStore.addEmbeddings(synchronized(queueLock) {
                         embedded.filterKeys { it.id !in toEmbed }

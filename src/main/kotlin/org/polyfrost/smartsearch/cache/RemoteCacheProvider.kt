@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeout
 import org.polyfrost.smartsearch.SmartSearchClient
 import org.polyfrost.smartsearch.config.SmartSearchConfig
 import org.polyfrost.smartsearch.index.Embedder
@@ -40,6 +41,11 @@ object RemoteCacheProvider {
     private val hasRegistered = AtomicBoolean(false)
     private val syncStarted = AtomicBoolean(false)
 
+    /** Whether the check for a newer cache is over, so documents without an embedding really need the model */
+    @Volatile
+    var synced = false
+        private set
+
     private val client: HttpClient by lazy {
         HttpClient.newBuilder()
             .connectTimeout(10.seconds.toJavaDuration())
@@ -57,7 +63,14 @@ object RemoteCacheProvider {
      */
     fun sync() {
         if (!SmartSearchConfig.enableSemantic || syncStarted.getAndSet(true)) return
-        SmartSearchClient.scope.launch { runSync() }
+        SmartSearchClient.scope.launch {
+            try {
+                runSync()
+            } finally {
+                synced = true
+                Embedder.startEmbeddings()
+            }
+        }
     }
 
     private fun load(): EmbeddingCache? {
@@ -67,7 +80,10 @@ object RemoteCacheProvider {
 
     private suspend fun runSync() {
         val remoteHash = try {
-            runInterruptible(Dispatchers.IO) { fetchChecksum() }
+            withTimeout(20.seconds) { runInterruptible(Dispatchers.IO) { fetchChecksum() } }
+        } catch (e: TimeoutCancellationException) {
+            SmartSearchClient.LOGGER.warn("Timed out fetching embedding cache checksum", e)
+            null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -81,7 +97,8 @@ object RemoteCacheProvider {
         }
 
         try {
-            runInterruptible(Dispatchers.IO) { download(remoteHash) }
+            // The request timeout stops at the response headers, this also covers a stalled body
+            withTimeout(10.minutes) { runInterruptible(Dispatchers.IO) { download(remoteHash) } }
         } catch (e: TimeoutCancellationException) {
             SmartSearchClient.LOGGER.error("Timed out downloading embedding cache", e)
             return
