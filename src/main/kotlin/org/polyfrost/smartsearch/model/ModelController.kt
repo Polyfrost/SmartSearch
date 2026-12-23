@@ -14,7 +14,8 @@ object ModelController {
         NO_NATIVES,
     }
 
-    private lateinit var model: EmbeddingModel
+    @Volatile
+    private var model: EmbeddingModel? = null
     private val stateRef = AtomicReference(State.NOT_LOADED)
     val state: State
         get() = stateRef.get()
@@ -38,10 +39,8 @@ object ModelController {
         }
     }
 
-    fun getModel(): EmbeddingModel {
-        check(stateRef.get() == State.LOADED && ::model.isInitialized) { "Tried to access embedding model before it was loaded" }
-        return model
-    }
+    fun getModel(): EmbeddingModel =
+        checkNotNull(model) { "Tried to access embedding model before it was loaded" }
 
     fun getQueryPrefix(): String {
         if (model is ArcticEmbedXs) {
