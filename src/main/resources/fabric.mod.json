@@ -3,6 +3,7 @@
   "id": "${mod_id}",
   "version": "${mod_version}",
   "name": "${mod_name}",
+  "license": "GPL-3.0-only",
   "environment": "client",
   "depends": {
     "java": ">=${java_version}",
