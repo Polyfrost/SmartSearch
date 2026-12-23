@@ -68,7 +68,10 @@ private val LUCENE_PACKAGE: String = IndexWriter::class.java.name.removeSuffix("
 /**
  * A Lucene index over the search corpus, living at [path].
  */
-open class SearchIndex(private val path: Path, private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
+open class SearchIndex @JvmOverloads constructor(
+    private val path: Path,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
     enum class Status {
         READY,
         INGESTING
