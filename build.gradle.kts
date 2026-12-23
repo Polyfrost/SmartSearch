@@ -19,7 +19,7 @@ polyfrost {
     jarVersion = "{version}+{loaderId}"
     publishing {
         displayName = "{version}"
-        versionNumber = "v{version}"
+        versionNumber = "{version}+{loaderId}"
     }
 }
 
