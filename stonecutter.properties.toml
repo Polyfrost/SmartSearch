@@ -4,6 +4,7 @@ mod.version = "1.2.2"
 
 publish.modrinth = "N5EQhK31"
 publish.curseforge = ""
+publish.github = "Polyfrost/SmartSearch"
 
 ["1.21.1"]
 mod.mc_compat = ">=1.21.1"
