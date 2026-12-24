@@ -6,6 +6,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.annotations.Button
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.smartsearch.SmartSearchClient
 import org.polyfrost.smartsearch.index.DataStore
 import org.polyfrost.smartsearch.search.SearchParams
@@ -29,9 +30,8 @@ object SmartSearchConfig : Config(
     var enabled: Boolean = true
 
     @Switch(
-        title = "Enable Semantic Search",
-        description = "Whether you want to enable semantic search, " +
-                "this activates an ML embedding model to help with searches."
+        title = "Smarter Search",
+        description = "Also finds settings by meaning, not just by exact words. Uses more memory."
     )
     var enableSemantic: Boolean = true
 
@@ -45,7 +45,8 @@ object SmartSearchConfig : Config(
     }
 
     @Button(
-        title = "Clean database",
+        title = "Clean Up Search Data",
+        description = "Removes saved search data for settings and mods that are gone.",
     )
     fun cleanDb() {
         DataStore.clean()
@@ -352,28 +353,34 @@ object SmartSearchConfig : Config(
     }
 
     init {
-        addDependency("resultScoreFloor", "overwriteDefault")
-        addDependency("maxResults", "overwriteDefault")
-        addDependency("maxLexicalResults", "overwriteDefault")
-        addDependency("lexicalTitleBoost", "overwriteDefault")
-        addDependency("lexicalModBoost", "overwriteDefault")
-        addDependency("lexicalContextBoost", "overwriteDefault")
-        addDependency("lexicalTagBoost", "overwriteDefault")
-        addDependency("lexicalFieldTieBreak", "overwriteDefault")
-        addDependency("lexicalTitleStartBoost", "overwriteDefault")
-        addDependency("lexicalExactBoost", "overwriteDefault")
-        addDependency("lexicalPhraseBoost", "overwriteDefault")
-        addDependency("lexicalPhraseSlop", "overwriteDefault")
-        addDependency("lexicalMinFuzzyLength", "overwriteDefault")
-        addDependency("lexicalFuzzyPrefixLength", "overwriteDefault")
-        addDependency("lexicalPrefixExpansions", "overwriteDefault")
-        addDependency("lexicalScoreFloor", "overwriteDefault")
-        addDependency("maxKnnResults", "overwriteDefault")
-        addDependency("minKnnScore", "overwriteDefault")
-        addDependency("knnWeightScalingStartWords", "overwriteDefault")
-        addDependency("maxKnnWeightWords", "overwriteDefault")
-        addDependency("minKnnWeight", "overwriteDefault")
-        addDependency("maxKnnWeight", "overwriteDefault")
+        val tuning = listOf(
+            "resultScoreFloor",
+            "maxResults",
+            "maxLexicalResults",
+            "lexicalTitleBoost",
+            "lexicalModBoost",
+            "lexicalContextBoost",
+            "lexicalTagBoost",
+            "lexicalFieldTieBreak",
+            "lexicalTitleStartBoost",
+            "lexicalExactBoost",
+            "lexicalPhraseBoost",
+            "lexicalPhraseSlop",
+            "lexicalMinFuzzyLength",
+            "lexicalFuzzyPrefixLength",
+            "lexicalPrefixExpansions",
+            "lexicalScoreFloor",
+            "maxKnnResults",
+            "minKnnScore",
+            "knnWeightScalingStartWords",
+            "maxKnnWeightWords",
+            "minKnnWeight",
+            "maxKnnWeight",
+        )
+        tuning.forEach { addDependency(it, "overwriteDefault") }
+        (tuning + listOf("overwriteDefault", "exportSearchDocuments", "createEmbeddingCache")).forEach {
+            hideIf(it) { !Platform.compatibility().isDevelopment }
+        }
 
         addCallback<Boolean>("enableSemantic") { value ->
             if (value) {
