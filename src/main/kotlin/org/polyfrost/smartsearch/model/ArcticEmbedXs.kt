@@ -14,6 +14,7 @@ import org.polyfrost.smartsearch.SmartSearchClient
 import java.io.OutputStream
 import java.nio.file.Path
 import java.util.concurrent.Executor
+import kotlin.io.path.Path
 import kotlin.io.path.fileSize
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
@@ -21,6 +22,17 @@ import kotlin.io.path.name
 
 // Runs submitted tasks on the calling thread, so embedAll() never fans out.
 private val SAME_THREAD_EXECUTOR = Executor { it.run() }
+
+internal fun <T> withGameDirDjlCache(dir: Path = Path("smartsearch-db", "djl"), block: () -> T): T {
+    if (!Utils.getEnvOrSystemProperty("DJL_CACHE_DIR").isNullOrEmpty()) return block()
+    val previous = System.getProperty("DJL_CACHE_DIR")
+    System.setProperty("DJL_CACHE_DIR", dir.toAbsolutePath().toString())
+    try {
+        return block()
+    } finally {
+        if (previous == null) System.clearProperty("DJL_CACHE_DIR") else System.setProperty("DJL_CACHE_DIR", previous)
+    }
+}
 
 internal fun dropTruncatedTokenizerCache(cacheDir: Path = Utils.getEngineCacheDir("tokenizers")) {
     runCatching {
@@ -67,8 +79,10 @@ class ArcticEmbedXs : AbstractInProcessEmbeddingModel(SAME_THREAD_EXECUTOR) {
         }
         val session = environment.createSession(modelBytes, options)
 
-        dropTruncatedTokenizerCache()
-        return tokenizer.use { OnnxBertBiEncoder(environment, session, it, PoolingMode.CLS) }
+        return withGameDirDjlCache {
+            dropTruncatedTokenizerCache()
+            tokenizer.use { OnnxBertBiEncoder(environment, session, it, PoolingMode.CLS) }
+        }
     }
 }
 
