@@ -6,9 +6,8 @@ import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.annotations.Button
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
-import org.polyfrost.smartsearch.cache.RemoteCacheProvider
+import org.polyfrost.smartsearch.SmartSearchClient
 import org.polyfrost.smartsearch.index.DataStore
-import org.polyfrost.smartsearch.index.Embedder
 import org.polyfrost.smartsearch.search.SearchParams
 import org.polyfrost.smartsearch.ui.IndexerStatusVisualizer
 import org.polyfrost.smartsearch.util.DocumentExporter
@@ -378,8 +377,7 @@ object SmartSearchConfig : Config(
 
         addCallback<Boolean>("enableSemantic") { value ->
             if (value) {
-                RemoteCacheProvider.sync()
-                Embedder.startEmbeddings()
+                SmartSearchClient.startModel()
             }
             false
         }

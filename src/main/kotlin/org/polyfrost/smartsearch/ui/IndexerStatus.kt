@@ -90,13 +90,13 @@ private fun IndexerSnapshot.headline(): String {
     // Only show model info if its enabled
     if (SmartSearchConfig.enableSemantic) {
         return when (modelState) {
+            ModelController.State.NOT_LOADED -> "Model not loaded"
             ModelController.State.LOADING -> "Loading model..."
             ModelController.State.ERRORED -> "Degraded: model failed to load"
             ModelController.State.NO_NATIVES -> "Degraded: unsupported OS for model"
-            ModelController.State.NOT_LOADED, ModelController.State.LOADED -> when {
+            ModelController.State.LOADED -> when {
                 ingesting -> "Indexing..."
                 embedding -> "Embedding... ($pending left)"
-                modelState == ModelController.State.NOT_LOADED && pending > 0 -> "Checking embedding cache..."
                 else -> "Ready"
             }
         }

@@ -45,11 +45,7 @@ object SmartSearchProvider : SearchProvider() {
 
     /** The query as a vector, or null if the model isn't available */
     private fun embed(query: String): FloatArray? {
-        if (!SmartSearchConfig.enableSemantic) return null
-        if (!ModelController.isReady()) {
-            SmartSearchClient.startModel()
-            return null
-        }
+        if (!ModelController.isReady() || !SmartSearchConfig.enableSemantic) return null
         return runCatching {
             ModelController.getModel().embed(
                 ModelController.getQueryPrefix() + query
