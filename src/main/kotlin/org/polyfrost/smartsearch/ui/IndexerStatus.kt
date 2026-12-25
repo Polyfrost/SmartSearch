@@ -91,9 +91,13 @@ private fun IndexerSnapshot.headline(): String {
     if (SmartSearchConfig.enableSemantic) {
         return when (modelState) {
             ModelController.State.NOT_LOADED -> "Model not loaded"
+
             ModelController.State.LOADING -> "Loading model..."
+
             ModelController.State.ERRORED -> "Degraded: model failed to load"
+
             ModelController.State.NO_NATIVES -> "Degraded: unsupported OS for model"
+
             ModelController.State.LOADED -> when {
                 ingesting -> "Indexing..."
                 embedding -> "Embedding... ($pending left)"
@@ -112,10 +116,12 @@ private fun IndexerSnapshot.headlineColor(default: Color): Color = when (modelSt
         SmartSearchConfig.enableSemantic -> ERROR_COLOR
         else -> default
     }
+
     ModelController.State.NO_NATIVES -> when {
         SmartSearchConfig.enableSemantic -> WARN_COLOR
         else -> default
     }
+
     else -> default
 }
 

@@ -3,6 +3,7 @@
 package org.polyfrost.smartsearch.index
 
 import dev.langchain4j.data.embedding.Embedding
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -67,7 +68,10 @@ private val LUCENE_PACKAGE: String = IndexWriter::class.java.name.removeSuffix("
 /**
  * A Lucene index over the search corpus, living at [path].
  */
-open class SearchIndex(private val path: Path) {
+open class SearchIndex @JvmOverloads constructor(
+    private val path: Path,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
     enum class Status {
         READY,
         INGESTING
@@ -117,7 +121,7 @@ open class SearchIndex(private val path: Path) {
     private fun open(path: Path): Opened {
         try {
             return open(FSDirectory.open(path))
-        } catch (e: LockObtainFailedException) {
+        } catch (_: LockObtainFailedException) {
             SmartSearchClient.LOGGER.warn("Search index at $path is in use by another instance")
         } catch (e: Exception) {
             if (!isCorruption(e)) {
@@ -184,9 +188,9 @@ open class SearchIndex(private val path: Path) {
             if (opened !== attempted) return true
 
             SmartSearchClient.LOGGER.warn("Search index at $path is damaged, rebuilding it", e)
-            runCatching { attempted.searcherManager.close() }
-            runCatching { attempted.writer.rollback() }
-            runCatching { attempted.directory.close() }
+            val _ = runCatching { attempted.searcherManager.close() }
+            val _ = runCatching { attempted.writer.rollback() }
+            val _ = runCatching { attempted.directory.close() }
             closed = true
             opened = if (rebuilt || attempted.directory !is FSDirectory) {
                 SmartSearchClient.LOGGER.warn("Search index at $path was damaged again, keeping it in memory for this session")
@@ -214,7 +218,7 @@ open class SearchIndex(private val path: Path) {
      * Returns the documents still needing a vector, for the caller to hand to an embedder.
      */
     suspend fun ingest(added: List<SearchDocument>): List<SearchDocument> = ingestMutex.withLock {
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             whileOpen {
                 status = Status.INGESTING
                 try {
@@ -505,7 +509,7 @@ internal fun SearchDocument.hash(): String {
             metadata.modTitle,
             metadata.modDescription,
         ).forEach {
-            it?.let { append(it) }
+            if (it != null) append(it)
             append("::")
         }
         append(metadata.tags.joinToString(","))
