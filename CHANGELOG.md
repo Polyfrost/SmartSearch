@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dropped support for Minecraft 1.21.4–1.21.10
 
+### Fixed
+
+- Fixed a `.djl.ai` folder being created in the user's home folder
+
 ## [1.2.2] - 2026-11-17
 
 ### Changed
