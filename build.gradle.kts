@@ -90,10 +90,6 @@ sourceSets.main {
     }
 }
 
-tasks.named<Jar>("sourcesJar") {
-    exclude("models/**")
-}
-
 tasks.named<NestableJarGenerationTask>("processIncludeJars") {
     // almost no consumer PCs run Linux on ARM, and the macOS debug symbols are useless to players; dropping both saves about 10 MB
     val excludedEntries = listOf(
@@ -126,8 +122,4 @@ tasks.named<NestableJarGenerationTask>("processIncludeJars") {
             stripped.delete()
         }
     }
-}
-
-loom {
-    uncompressNestedJars = true
 }
