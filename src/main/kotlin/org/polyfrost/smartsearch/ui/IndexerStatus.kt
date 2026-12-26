@@ -127,12 +127,12 @@ private fun IndexerSnapshot.headlineColor(default: Color): Color = when (modelSt
 
 private fun IndexerSnapshot.detail(): String {
     // Only show model info if its enabled
-    when (modelState) {
-        ModelController.State.ERRORED -> return "Failed to load the model, see the logs for more details"
-        ModelController.State.NO_NATIVES -> return "Failed to load the model, no native libraries for this OS"
-        else -> {}
+    if (!SmartSearchConfig.enableSemantic) return indexLine()
+    return when (modelState) {
+        ModelController.State.ERRORED -> "Failed to load the model, see the logs for more details"
+        ModelController.State.NO_NATIVES -> "Failed to load the model, no native libraries for this OS"
+        else -> indexLine()
     }
-    return indexLine()
 }
 
 private fun IndexerSnapshot.indexLine(): String = buildString {

@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fixed a `.djl.ai` folder being created in the user's home folder
+- Fixed the search index status showing a model error below "Ready" after turning off Semantic Search
 
 ## [1.2.2] - 2026-11-17
 
