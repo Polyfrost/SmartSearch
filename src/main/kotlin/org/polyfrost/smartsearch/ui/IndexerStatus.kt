@@ -31,6 +31,7 @@ private const val POLL_INTERVAL_MS = 500L
 val IndexerStatusVisualizer = Visualizer { IndexerStatus() }
 
 private data class IndexerSnapshot(
+    val semantic: Boolean,
     val modelState: ModelController.State,
     val ingesting: Boolean,
     val embedding: Boolean,
@@ -42,6 +43,7 @@ private data class IndexerSnapshot(
         fun capture(): IndexerSnapshot {
             val stats = DataStore.stats
             return IndexerSnapshot(
+                semantic = SmartSearchConfig.enableSemantic,
                 modelState = ModelController.state,
                 ingesting = DataStore.status == SearchIndex.Status.INGESTING,
                 embedding = Embedder.isRunning(),
@@ -88,7 +90,7 @@ private val ERROR_COLOR = Color(0xFFCC3300)
 
 private fun IndexerSnapshot.headline(): String {
     // Only show model info if its enabled
-    if (SmartSearchConfig.enableSemantic) {
+    if (semantic) {
         return when (modelState) {
             ModelController.State.NOT_LOADED -> "Model not loaded"
 
@@ -113,12 +115,12 @@ private fun IndexerSnapshot.headline(): String {
 
 private fun IndexerSnapshot.headlineColor(default: Color): Color = when (modelState) {
     ModelController.State.ERRORED -> when {
-        SmartSearchConfig.enableSemantic -> ERROR_COLOR
+        semantic -> ERROR_COLOR
         else -> default
     }
 
     ModelController.State.NO_NATIVES -> when {
-        SmartSearchConfig.enableSemantic -> WARN_COLOR
+        semantic -> WARN_COLOR
         else -> default
     }
 
@@ -127,18 +129,18 @@ private fun IndexerSnapshot.headlineColor(default: Color): Color = when (modelSt
 
 private fun IndexerSnapshot.detail(): String {
     // Only show model info if its enabled
-    when (modelState) {
-        ModelController.State.ERRORED -> return "Failed to load the model, see the logs for more details"
-        ModelController.State.NO_NATIVES -> return "Failed to load the model, no native libraries for this OS"
-        else -> {}
+    if (!semantic) return indexLine()
+    return when (modelState) {
+        ModelController.State.ERRORED -> "Failed to load the model, see the logs for more details"
+        ModelController.State.NO_NATIVES -> "Failed to load the model, no native libraries for this OS"
+        else -> indexLine()
     }
-    return indexLine()
 }
 
 private fun IndexerSnapshot.indexLine(): String = buildString {
     append(documents)
     append(if (documents == 1) " entry" else " entries")
-    if (SmartSearchConfig.enableSemantic || embedded != 0) {
+    if (semantic || embedded != 0) {
         append(", ")
         append(embedded)
         append(" embedded")
