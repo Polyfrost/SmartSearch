@@ -46,13 +46,6 @@ object RemoteCacheProvider {
     private val hasRegistered = AtomicBoolean(false)
     private val syncStarted = AtomicBoolean(false)
 
-    private val client: HttpClient by lazy {
-        HttpClient.newBuilder()
-            .connectTimeout(10.seconds.toJavaDuration())
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build()
-    }
-
     fun register() {
         if (hasRegistered.getAndSet(true)) return
         CacheStore.registerCacheProvider(::load)
@@ -72,8 +65,13 @@ object RemoteCacheProvider {
     }
 
     private suspend fun runSync(io: CoroutineDispatcher = Dispatchers.IO) {
+        // local so its selector thread stops once the sync is done
+        val client = HttpClient.newBuilder()
+            .connectTimeout(10.seconds.toJavaDuration())
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build()
         val remoteHash = try {
-            runInterruptible(io) { fetchChecksum() }
+            runInterruptible(io) { fetchChecksum(client) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -87,7 +85,7 @@ object RemoteCacheProvider {
         }
 
         try {
-            runInterruptible(io) { download(remoteHash) }
+            runInterruptible(io) { download(client, remoteHash) }
         } catch (e: TimeoutCancellationException) {
             SmartSearchClient.LOGGER.error("Timed out downloading embedding cache", e)
             return
@@ -117,7 +115,7 @@ object RemoteCacheProvider {
         }
     }
 
-    private fun fetchChecksum(): String? {
+    private fun fetchChecksum(client: HttpClient): String? {
         val response =
             client.send(request(CHECKSUM_URL, 10.seconds.toJavaDuration()), HttpResponse.BodyHandlers.ofString())
         if (response.statusCode() != 200) {
@@ -128,7 +126,7 @@ object RemoteCacheProvider {
         return response.body().trim()
     }
 
-    private fun download(expectedHash: String) {
+    private fun download(client: HttpClient, expectedHash: String) {
         PARTIAL_FILE.parent?.createDirectories()
         val response =
             client.send(request(CACHE_URL, 2.minutes.toJavaDuration()), HttpResponse.BodyHandlers.ofInputStream())
