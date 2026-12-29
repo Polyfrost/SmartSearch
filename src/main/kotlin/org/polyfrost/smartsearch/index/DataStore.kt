@@ -15,6 +15,11 @@ object DataStore : SearchIndex(SmartSearchConfig.dbPath()) {
     private const val LAUNCHES_BEFORE_REMOVAL = 2
     val staleEntries: StaleEntries = StaleEntries.load()
 
+    init {
+        // here so it always runs before this launch's corpus is compared against the tracked entries
+        removeTrackedStaleEntries()
+    }
+
     override fun onRebuilt() {
         SmartSearchClient.scope.launch { Embedder.queueEmbedding(ingest(SearchProviders.documentIds().mapNotNull(SearchProviders::document))) }
     }
@@ -36,7 +41,7 @@ object DataStore : SearchIndex(SmartSearchConfig.dbPath()) {
     }
 
     /** Count down the launches and remove entries that haven't been seen in [LAUNCHES_BEFORE_REMOVAL] launches */
-    fun removeTrackedStaleEntries() {
+    private fun removeTrackedStaleEntries() {
         val expired = staleEntries.countDown()
         removeEntries(expired)
         staleEntries.save()

@@ -44,7 +44,8 @@ object SmartSearchClient {
         EventManager.register(ShutdownEvent::class.java) { _ ->
             shutdown()
         }
-        DataStore.removeTrackedStaleEntries()
+        // opening the index takes too long for the render thread, and any earlier use waits for it
+        scope.launch { val _ = DataStore }
     }
 
     internal fun startModel() {
