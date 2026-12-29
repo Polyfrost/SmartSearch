@@ -50,11 +50,9 @@ object Embedder {
 
     /** Check if any pending embeddings exists in a cache update, and use cache instead of embedding */
     fun recheckCache() {
-        if (pending == 0) return
-        val findCached = CacheStore.load()
         val cached = synchronized(queueLock) {
             val cached = toEmbed.mapNotNull { (_, doc) ->
-                val embedding = findCached(doc.hash()) ?: return@mapNotNull null
+                val embedding = CacheStore.get(doc.hash()) ?: return@mapNotNull null
                 doc to embedding
             }.toMap()
 
@@ -63,6 +61,7 @@ object Embedder {
             }
             cached
         }
+        CacheStore.invalidate()
 
         DataStore.addEmbeddings(cached)
         DataStore.flush()

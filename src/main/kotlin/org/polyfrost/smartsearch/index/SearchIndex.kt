@@ -227,7 +227,6 @@ open class SearchIndex @JvmOverloads constructor(
                         var addedCount = 0
                         var updatedCount = 0
                         val existing = snapshotEntries(searcher)
-                        val findCached by lazy(CacheStore::load)
 
                         val toEmbed: MutableList<SearchDocument> = mutableListOf()
                         for (doc in added) {
@@ -235,7 +234,7 @@ open class SearchIndex @JvmOverloads constructor(
                             if (entryStatus == EntryStatus.EXISTS) continue
 
                             val contentHash = doc.hash()
-                            val cachedEmbedding = findCached(contentHash)
+                            val cachedEmbedding = CacheStore.get(contentHash)
                             if (cachedEmbedding == null) toEmbed.add(doc)
 
                             if (entryStatus == EntryStatus.NOT_EXISTS || entryStatus == EntryStatus.STALE
@@ -252,6 +251,8 @@ open class SearchIndex @JvmOverloads constructor(
                     }
                 } finally {
                     status = Status.READY
+                    // the caches take up around 15 MB, and most sessions don't need them again
+                    CacheStore.invalidate()
                 }
             } ?: emptyList()
         }
