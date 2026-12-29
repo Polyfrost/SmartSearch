@@ -29,8 +29,9 @@ object SmartSearchProvider : SearchProvider() {
         if (SearchScope.MODS !in scopes || scopes.size == 1) {
             return SearchEngine.rank(DataStore, query, scopes, params, ::embed)
         }
-        val mods = SearchEngine.rank(DataStore, query, setOf(SearchScope.MODS), params, ::embed)
-        val rest = SearchEngine.rank(DataStore, query, scopes - SearchScope.MODS, params, ::embed)
+        val vector by lazy { embed(query) }
+        val mods = SearchEngine.rank(DataStore, query, setOf(SearchScope.MODS), params) { vector }
+        val rest = SearchEngine.rank(DataStore, query, scopes - SearchScope.MODS, params) { vector }
         return (mods + rest).distinct()
     }
 

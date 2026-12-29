@@ -251,6 +251,8 @@ open class SearchIndex @JvmOverloads constructor(
                     }
                 } finally {
                     status = Status.READY
+                    // the caches take up around 15 MB, and most sessions don't need them again
+                    CacheStore.invalidate()
                 }
             } ?: emptyList()
         }

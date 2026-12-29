@@ -61,6 +61,7 @@ object Embedder {
             }
             cached
         }
+        CacheStore.invalidate()
 
         DataStore.addEmbeddings(cached)
         DataStore.flush()
