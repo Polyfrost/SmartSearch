@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed a `.djl.ai` folder being created in the user's home folder
 - Fixed the search index status still showing a model error after turning off Semantic Search
+- Fixed 15 MB being left in the temp folder after every launch on Windows
 
 ## [1.2.2] - 2026-11-17
 
