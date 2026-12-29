@@ -100,7 +100,6 @@ object RemoteCacheProvider {
             val _ = runCatching { PARTIAL_FILE.deleteIfExists() }
         }
 
-        CacheStore.invalidate()
         Embedder.recheckCache()
     }
 

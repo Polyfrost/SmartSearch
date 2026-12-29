@@ -2,27 +2,14 @@ package org.polyfrost.smartsearch.cache
 
 import dev.langchain4j.data.embedding.Embedding
 import org.polyfrost.smartsearch.SmartSearchClient
-import java.lang.ref.SoftReference
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.function.Supplier
 
 /**
- * Object responsible for storing all caches, and handling all cache providers
+ * Object responsible for handling all cache providers
  */
 object CacheStore {
-    private val loadLock = Any()
-
-    @Volatile
-    private var caches: SoftReference<List<EmbeddingCache>> = SoftReference(null)
-    private var cacheProviders: CopyOnWriteArrayList<Supplier<EmbeddingCache?>> = CopyOnWriteArrayList()
-
-    fun get(md5: String): Embedding? {
-        return getCaches().firstNotNullOfOrNull { it.cache[md5] }
-    }
-
-    fun has(md5: String): Boolean {
-        return getCaches().any { it.cache.containsKey(md5) }
-    }
+    private val cacheProviders: CopyOnWriteArrayList<Supplier<EmbeddingCache?>> = CopyOnWriteArrayList()
 
     /**
      * Register a provider that creates a cache object
@@ -31,20 +18,14 @@ object CacheStore {
         cacheProviders += provider
     }
 
-    fun invalidate() {
-        synchronized(loadLock) {
-            caches = SoftReference(null)
-        }
-    }
-
-    private fun getCaches(): List<EmbeddingCache> {
-        caches.get()?.let { return it }
-        synchronized(loadLock) {
-            caches.get()?.let { return it }
-            val loaded = loadCaches()
-            caches = SoftReference(loaded)
-            return loaded
-        }
+    /**
+     * Reads every cache, and returns a lookup from MD5 hash to embedding
+     *
+     * The lookup holds all caches in memory (around 15 MB), so only keep it for as long as it is needed
+     */
+    fun load(): (String) -> Embedding? {
+        val caches = loadCaches()
+        return { md5 -> caches.firstNotNullOfOrNull { it.cache[md5] } }
     }
 
     private fun loadCaches(): List<EmbeddingCache> {
