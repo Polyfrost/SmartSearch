@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - SmartSearch now requires OneConfig 1.12.1 or newer
 - SmartSearch now requires Fabric Loader 0.19.5 or newer
+- Made searches that cover both mods and options faster
 
 ### Removed
 
