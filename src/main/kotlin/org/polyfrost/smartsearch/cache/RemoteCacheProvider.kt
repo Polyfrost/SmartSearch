@@ -66,10 +66,12 @@ object RemoteCacheProvider {
 
     private suspend fun runSync(io: CoroutineDispatcher = Dispatchers.IO) {
         // local so its selector thread stops once the sync is done
-        val client = HttpClient.newBuilder()
-            .connectTimeout(10.seconds.toJavaDuration())
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build()
+        val client by lazy {
+            HttpClient.newBuilder()
+                .connectTimeout(10.seconds.toJavaDuration())
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build()
+        }
         val remoteHash = try {
             runInterruptible(io) { fetchChecksum(client) }
         } catch (e: CancellationException) {
