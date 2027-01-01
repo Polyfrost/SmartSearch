@@ -100,7 +100,7 @@ object Embedder {
             val model = ModelController.getModel()
             try {
                 // isActive is checked every batch so this can be canceled if needed
-                while (isActive) {
+                while (isActive && SmartSearchConfig.enableSemantic) {
                     val batch = takeBatch()
                     if (batch.isEmpty()) break
                     val embedded = batch.mapNotNull {
