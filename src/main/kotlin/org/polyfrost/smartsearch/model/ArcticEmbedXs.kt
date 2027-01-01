@@ -71,7 +71,7 @@ class ArcticEmbedXs : AbstractInProcessEmbeddingModel(SAME_THREAD_EXECUTOR) {
             ?: error("Tokenizer file is not available")
 
         // Limit to 1 core/thread to prevent heavy CPU burst when indexing
-        val environment = OrtEnvironment.getEnvironment()
+        val environment = withGameDirOrtNatives { OrtEnvironment.getEnvironment() }
         val options = OrtSession.SessionOptions().apply {
             setIntraOpNumThreads(1)
             setInterOpNumThreads(1)
