@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The search index is now built on a low priority thread
+- Semantic Search now processes options on a low priority thread
 
 ### Fixed
 
