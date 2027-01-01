@@ -2,6 +2,7 @@
 
 package org.polyfrost.smartsearch.index
 
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -10,10 +11,18 @@ import org.polyfrost.smartsearch.SmartSearchClient
 import org.polyfrost.smartsearch.cache.CacheStore
 import org.polyfrost.smartsearch.config.SmartSearchConfig
 import org.polyfrost.smartsearch.model.ModelController
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 object Embedder {
     const val BATCH_SIZE = 50
+
+    private val dispatcher = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "SmartSearch Embedder").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+        }
+    }.asCoroutineDispatcher()
 
     /** Skip embedding sound tweak options, adds barely any quality and adds like 3k embeddings */
     private val SKIPPED_IDS: Set<String> = setOf("soundtweaks.json::")
@@ -96,7 +105,7 @@ object Embedder {
         SmartSearchClient.LOGGER.info("Starting embedding of $pending documents...")
         val start = System.currentTimeMillis()
 
-        SmartSearchClient.scope.launch {
+        SmartSearchClient.scope.launch(dispatcher) {
             val model = ModelController.getModel()
             try {
                 // isActive is checked every batch so this can be canceled if needed
