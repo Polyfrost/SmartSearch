@@ -22,16 +22,14 @@ object SmartSearchConfig : Config(
     Category.OTHER
 ) {
     @Switch(
-        title = "Enabled",
-        description = "Whether you want to enable SmartSearch. " +
-            "If this is disabled you will use the default OneConfig search."
+        title = "smartsearch.config.enabled",
+        description = "smartsearch.config.enabled.description"
     )
     var enabled: Boolean = true
 
     @Switch(
-        title = "Enable Semantic Search",
-        description = "Whether you want to enable semantic search, " +
-            "this activates an ML embedding model to help with searches."
+        title = "smartsearch.config.enable-semantic",
+        description = "smartsearch.config.enable-semantic.description"
     )
     var enableSemantic: Boolean = true
 
@@ -45,7 +43,7 @@ object SmartSearchConfig : Config(
     }
 
     @Button(
-        title = "Clean database",
+        title = "smartsearch.config.clean-db",
     )
     fun cleanDb() {
         DataStore.clean()
@@ -78,252 +76,246 @@ object SmartSearchConfig : Config(
         )
 
     @Switch(
-        title = "Overwrite Default Search Settings",
-        description = "Overwrite the search tuning settings, only enable this if you know what you are doing.",
-        category = "Advanced",
-        subcategory = "General",
+        title = "smartsearch.config.overwrite-default",
+        description = "smartsearch.config.overwrite-default.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.general",
     )
     var overwriteDefault: Boolean = false
 
     @Button(
-        title = "Export Search Documents",
-        description = "Export all currently loaded search documents, useful for benchmarking.",
-        category = "Advanced",
+        title = "smartsearch.config.export-search-documents",
+        description = "smartsearch.config.export-search-documents.description",
+        category = "smartsearch.config.category.advanced",
     )
     fun exportSearchDocuments() {
         DocumentExporter.export()
     }
 
     @Button(
-        title = "Create Embedding Cache",
-        description = "Export all currently loaded embeddings to a cache file that can be used by others.",
-        category = "Advanced",
+        title = "smartsearch.config.create-embedding-cache",
+        description = "smartsearch.config.create-embedding-cache.description",
+        category = "smartsearch.config.category.advanced",
     )
     fun createEmbeddingCache() {
         DataStore.createEmbeddingCache().write(File("embedding-cache"))
     }
 
     @Number(
-        title = "Maximum Results",
-        description = "The maximum amount of search results",
-        category = "Advanced",
-        subcategory = "General",
+        title = "smartsearch.config.max-results",
+        description = "smartsearch.config.max-results.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.general",
         min = 1f,
         max = 200f
     )
     var maxResults: Int = SearchParams.DEFAULT.maxResults
 
     @Number(
-        title = "Result Floor",
-        description = "Drop results that have a score below this value, after fusing lexical and semantic values.",
-        category = "Advanced",
-        subcategory = "General",
+        title = "smartsearch.config.result-score-floor",
+        description = "smartsearch.config.result-score-floor.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.general",
         min = 0f,
         max = 1f,
     )
     var resultScoreFloor: Float = SearchParams.DEFAULT.resultScoreFloor
 
     @Number(
-        title = "Maximum Lexical Results",
-        description = "Amount of results the lexical search pulls before fusion",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.max-lexical-results",
+        description = "smartsearch.config.max-lexical-results.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 1f,
         max = 200f
     )
     var maxLexicalResults: Int = SearchParams.DEFAULT.maxLexicalResults
 
     @Number(
-        title = "Lexical Title Boost",
-        description = "Boost in lexical search if the match is found in the title",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-title-boost",
+        description = "smartsearch.config.lexical-title-boost.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 1f,
         max = 3f
     )
     var lexicalTitleBoost: Float = SearchParams.DEFAULT.lexicalTitleBoost
 
     @Number(
-        title = "Lexical Mod Name Boost",
-        description = "Boost in lexical search if the match is found in the name of the mod the option belongs to",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-mod-boost",
+        description = "smartsearch.config.lexical-mod-boost.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 0f,
         max = 3f
     )
     var lexicalModBoost: Float = SearchParams.DEFAULT.lexicalModBoost
 
     @Number(
-        title = "Lexical Category Boost",
-        description = "Boost in lexical search if the match is found in the option's category, subcategory or page",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-context-boost",
+        description = "smartsearch.config.lexical-context-boost.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 0f,
         max = 3f
     )
     var lexicalContextBoost: Float = SearchParams.DEFAULT.lexicalContextBoost
 
     @Number(
-        title = "Lexical Tag Boost",
-        description = "Boost in lexical search if the match is found in the option's tags",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-tag-boost",
+        description = "smartsearch.config.lexical-tag-boost.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 0f,
         max = 3f
     )
     var lexicalTagBoost: Float = SearchParams.DEFAULT.lexicalTagBoost
 
     @Number(
-        title = "Lexical Field Agreement",
-        description = "How much a word matching in several fields at once counts for. At 0 a word is scored against " +
-            "whichever field suits it best, so matching in the title, the mod name and the category is worth " +
-            "no more than matching in the title alone.",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-field-tie-break",
+        description = "smartsearch.config.lexical-field-tie-break.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 0f,
         max = 1f
     )
     var lexicalFieldTieBreak: Float = SearchParams.DEFAULT.lexicalFieldTieBreak
 
     @Number(
-        title = "Lexical Title Start Boost",
-        description = "How much to boost an option if the word you are currently typing in the query matches the title.",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-title-start-boost",
+        description = "smartsearch.config.lexical-title-start-boost.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 0f,
         max = 10f
     )
     var lexicalTitleStartBoost: Float = SearchParams.DEFAULT.lexicalTitleStartBoost
 
     @Number(
-        title = "Lexical Exact Match Boost",
-        description = "Boost in lexical search if there is an exact match. Below 1 because the fuzzy and prefix " +
-            "matches already score the exact word too, so it would otherwise be counted several times over.",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-exact-boost",
+        description = "smartsearch.config.lexical-exact-boost.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 0f,
         max = 3f
     )
     var lexicalExactBoost: Float = SearchParams.DEFAULT.lexicalExactBoost
 
     @Number(
-        title = "Lexical Phrase Boost",
-        description = "Boost in lexical search when the searched words appear together, in order, rather than " +
-            "scattered across the option",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-phrase-boost",
+        description = "smartsearch.config.lexical-phrase-boost.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 0f,
         max = 10f
     )
     var lexicalPhraseBoost: Float = SearchParams.DEFAULT.lexicalPhraseBoost
 
     @Number(
-        title = "Lexical Phrase Slop",
-        description = "How many words may sit between the searched words and still count as a phrase",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-phrase-slop",
+        description = "smartsearch.config.lexical-phrase-slop.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 0f,
         max = 8f
     )
     var lexicalPhraseSlop: Int = SearchParams.DEFAULT.lexicalPhraseSlop
 
     @Number(
-        title = "Minimum Length for Fuzzy Search",
-        description = "Minimum length of the search query before fuzzy search is used, " +
-            "shorter queries will surface a lot of junk with fuzzy search.",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-min-fuzzy-length",
+        description = "smartsearch.config.lexical-min-fuzzy-length.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 1f,
         max = 20f
     )
     var lexicalMinFuzzyLength: Int = SearchParams.DEFAULT.lexicalMinFuzzyLength
 
     @Number(
-        title = "Fuzzy Search Fixed Prefix",
-        description = "How many leading characters a fuzzy match must get right.",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-fuzzy-prefix-length",
+        description = "smartsearch.config.lexical-fuzzy-prefix-length.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 0f,
         max = 4f
     )
     var lexicalFuzzyPrefixLength: Int = SearchParams.DEFAULT.lexicalFuzzyPrefixLength
 
     @Number(
-        title = "Search Prefix Expansions",
-        description = "In search-as-you-type search how many prefix completions are tried to evaluate and score.",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-prefix-expansions",
+        description = "smartsearch.config.lexical-prefix-expansions.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 0f,
         max = 256f
     )
     var lexicalPrefixExpansions: Int = SearchParams.DEFAULT.lexicalPrefixExpansions
 
     @Number(
-        title = "Lexical Result Floor",
-        description = "Drop matches that are below this score, before fusing with semantic results.",
-        category = "Advanced",
-        subcategory = "Lexical",
+        title = "smartsearch.config.lexical-score-floor",
+        description = "smartsearch.config.lexical-score-floor.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.lexical",
         min = 0f,
         max = 1f,
     )
     var lexicalScoreFloor: Float = SearchParams.DEFAULT.lexicalScoreFloor
 
     @Number(
-        title = "Maximum Semantic Results",
-        description = "Amount of results the semantic (KNN) vector search pulls before fusion.",
-        category = "Advanced",
-        subcategory = "Semantic",
+        title = "smartsearch.config.max-knn-results",
+        description = "smartsearch.config.max-knn-results.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.semantic",
         min = 1f,
         max = 200f
     )
     var maxKnnResults: Int = SearchParams.DEFAULT.maxKnnResults
 
     @Number(
-        title = "Minimum Semantic Score",
-        description = "The minimum score for semantic (KNN) vector search results.",
-        category = "Advanced",
-        subcategory = "Semantic",
+        title = "smartsearch.config.min-knn-score",
+        description = "smartsearch.config.min-knn-score.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.semantic",
         min = 0f,
         max = 1f,
     )
     var minKnnScore: Float = SearchParams.DEFAULT.minKnnScore
 
     @Number(
-        title = "Words before weight scaling starts",
-        description = "The amount of words needed before the weight scaling of semantic results start.",
-        category = "Advanced",
-        subcategory = "Semantic",
+        title = "smartsearch.config.knn-weight-scaling-start-words",
+        description = "smartsearch.config.knn-weight-scaling-start-words.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.semantic",
         min = 1f,
         max = 10f,
     )
     var knnWeightScalingStartWords: Int = SearchParams.DEFAULT.knnWeightScalingStartWords
 
     @Number(
-        title = "Words for maximum semantic weight",
-        description = "The weight of the semantic search depends on the length of the search query, " +
-            "this option decides the amount of words before the maximum weight is reached.",
-        category = "Advanced",
-        subcategory = "Semantic",
+        title = "smartsearch.config.max-knn-weight-words",
+        description = "smartsearch.config.max-knn-weight-words.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.semantic",
         min = 1f,
         max = 10f,
     )
     var maxKnnWeightWords: Int = SearchParams.DEFAULT.maxKnnWeightWords
 
     @Number(
-        title = "Minimum Semantic Weight",
-        description = "The weight attached to semantic search results for a short query.",
-        category = "Advanced",
-        subcategory = "Semantic",
+        title = "smartsearch.config.min-knn-weight",
+        description = "smartsearch.config.min-knn-weight.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.semantic",
         min = 0f,
         max = 3f,
     )
     var minKnnWeight: Float = SearchParams.DEFAULT.minKnnWeight
 
     @Number(
-        title = "Maximum Semantic Weight",
-        description = "The weight attached to semantic search results for a long query.",
-        category = "Advanced",
-        subcategory = "Semantic",
+        title = "smartsearch.config.max-knn-weight",
+        description = "smartsearch.config.max-knn-weight.description",
+        category = "smartsearch.config.category.advanced",
+        subcategory = "smartsearch.config.subcategory.semantic",
         min = 0f,
         max = 3f,
     )
@@ -337,12 +329,12 @@ object SmartSearchConfig : Config(
         // Add status visualizer
         reordered.put(Properties.dummy(
             "indexerStatus",
-            "Search index",
-            "The state of the embedding model and the search index."
+            "smartsearch.config.indexer-status",
+            "smartsearch.config.indexer-status.description"
         ).apply {
             addMetadata("visualizer", IndexerStatusVisualizer)
-            addMetadata("category", "General")
-            addMetadata("subcategory", "General")
+            addMetadata("category", "smartsearch.config.category.general")
+            addMetadata("subcategory", "smartsearch.config.subcategory.general")
         })
         collected.map.values.forEach(reordered::put)
         collected.metadata?.let { reordered.addMetadata(HashMap(it)) }
