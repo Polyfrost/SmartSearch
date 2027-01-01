@@ -41,10 +41,20 @@ object Embedder {
         startEmbeddings()
     }
 
-    fun dropQueued(ids: Set<String>) {
-        if (ids.isEmpty()) return
+    fun dropOutdated(added: List<SearchDocument>, removed: Set<String>) {
         synchronized(queueLock) {
-            ids.forEach(toEmbed::remove)
+            removed.forEach {
+                toEmbed.remove(it)
+                inFlight.remove(it)
+            }
+            for (doc in added) {
+                val queued = toEmbed[doc.id]
+                val embedding = inFlight[doc.id]
+                if (queued == null && embedding == null) continue
+                val hash = doc.hash()
+                if (queued?.hash() != hash) toEmbed.remove(doc.id)
+                if (embedding != hash) inFlight.remove(doc.id)
+            }
         }
     }
 
@@ -98,9 +108,9 @@ object Embedder {
                         if (str.isBlank()) return@mapNotNull null
                         it to model.embed(str).content()
                     }.toMap()
-                    // Filter out re-queued (updated) documents
+                    // Filter out removed and updated documents
                     DataStore.addEmbeddings(synchronized(queueLock) {
-                        embedded.filterKeys { it.id !in toEmbed }
+                        embedded.filterKeys { it.id in inFlight && it.id !in toEmbed }
                     })
                 }
                 SmartSearchClient.LOGGER.info("Embedding finished in ${System.currentTimeMillis() - start}ms")
