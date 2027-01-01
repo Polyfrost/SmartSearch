@@ -39,7 +39,7 @@ object SmartSearchProvider : SearchProvider() {
         added: List<SearchDocument>,
         removed: Set<String>
     ) {
-        Embedder.dropQueued(removed)
+        Embedder.dropOutdated(added, removed)
         Embedder.queueEmbedding(runBlocking { DataStore.ingest(added) })
         DataStore.updateTrackedStaleEntries()
     }

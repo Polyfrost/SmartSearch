@@ -2,6 +2,7 @@
 
 package org.polyfrost.smartsearch.index
 
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -10,10 +11,18 @@ import org.polyfrost.smartsearch.SmartSearchClient
 import org.polyfrost.smartsearch.cache.CacheStore
 import org.polyfrost.smartsearch.config.SmartSearchConfig
 import org.polyfrost.smartsearch.model.ModelController
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 object Embedder {
     const val BATCH_SIZE = 50
+
+    private val dispatcher = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "SmartSearch Embedder").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+        }
+    }.asCoroutineDispatcher()
 
     /** Skip embedding sound tweak options, adds barely any quality and adds like 3k embeddings */
     private val SKIPPED_IDS: Set<String> = setOf("soundtweaks.json::")
@@ -41,10 +50,20 @@ object Embedder {
         startEmbeddings()
     }
 
-    fun dropQueued(ids: Set<String>) {
-        if (ids.isEmpty()) return
+    fun dropOutdated(added: List<SearchDocument>, removed: Set<String>) {
         synchronized(queueLock) {
-            ids.forEach(toEmbed::remove)
+            removed.forEach {
+                toEmbed.remove(it)
+                inFlight.remove(it)
+            }
+            for (doc in added) {
+                val queued = toEmbed[doc.id]
+                val embedding = inFlight[doc.id]
+                if (queued == null && embedding == null) continue
+                val hash = doc.hash()
+                if (queued?.hash() != hash) toEmbed.remove(doc.id)
+                if (embedding != hash) inFlight.remove(doc.id)
+            }
         }
     }
 
@@ -86,11 +105,11 @@ object Embedder {
         SmartSearchClient.LOGGER.info("Starting embedding of $pending documents...")
         val start = System.currentTimeMillis()
 
-        SmartSearchClient.scope.launch {
+        SmartSearchClient.scope.launch(dispatcher) {
             val model = ModelController.getModel()
             try {
                 // isActive is checked every batch so this can be canceled if needed
-                while (isActive) {
+                while (isActive && SmartSearchConfig.enableSemantic) {
                     val batch = takeBatch()
                     if (batch.isEmpty()) break
                     val embedded = batch.mapNotNull {
@@ -98,9 +117,9 @@ object Embedder {
                         if (str.isBlank()) return@mapNotNull null
                         it to model.embed(str).content()
                     }.toMap()
-                    // Filter out re-queued (updated) documents
+                    // Filter out removed and updated documents
                     DataStore.addEmbeddings(synchronized(queueLock) {
-                        embedded.filterKeys { it.id !in toEmbed }
+                        embedded.filterKeys { it.id in inFlight && it.id !in toEmbed }
                     })
                 }
                 SmartSearchClient.LOGGER.info("Embedding finished in ${System.currentTimeMillis() - start}ms")
